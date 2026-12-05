@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coded Stargazer Lilies</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #000000;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    .portrait-wrap {
+      position: fixed;
+      z-index: 4;
+      left: 68%;
+      top: 50%;
+      width: clamp(230px, 34vw, 390px);
+      transform: translate(-50%, -50%) scale(.78) rotateY(-10deg);
+      opacity: 0;
+      pointer-events: none;
+      perspective: 900px;
+      transition: opacity 2.2s cubic-bezier(.16, .78, .24, 1), transform 2.2s cubic-bezier(.16, .78, .24, 1), filter 2.2s ease;
+    }
+
+    .portrait-wrap.visible {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1) rotateY(0);
+      filter: blur(0);
+    }
+
+    .portrait-wrap::before,
+    .portrait-wrap::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .portrait-wrap::before {
+      inset: -18px;
+      border: 1px solid rgba(255, 224, 235, .24);
+      clip-path: inset(50% round 50%);
+      transition: clip-path 2.2s cubic-bezier(.16, .78, .24, 1), opacity 1.8s ease;
+    }
+
+    .portrait-wrap.visible::before {
+      clip-path: inset(0 round 3px);
+      opacity: 1;
+    }
+
+    .portrait-wrap::after {
+      width: 14px;
+      height: 14px;
+      left: 50%;
+      top: 50%;
+      border-radius: 50%;
+      background: #fff9fc;
+      box-shadow: 0 0 24px 8px rgba(255, 173, 207, .82), 0 0 90px 32px rgba(255, 105, 170, .28);
+      transform: translate(-50%, -50%) scale(.2);
+      transition: transform 1.4s cubic-bezier(.16, .78, .24, 1), opacity 1.4s ease;
+    }
+
+    .portrait-wrap.visible::after {
+      transform: translate(-50%, -50%) scale(12);
+      opacity: 0;
+    }
+
+    .portrait-wrap img {
+      width: 100%;
+      aspect-ratio: 480 / 595;
+      display: block;
+      object-fit: cover;
+      border-radius: 3px;
+      filter: blur(15px) saturate(.7) contrast(.86);
+      clip-path: circle(0 at 50% 50%);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, .72), 0 0 26px rgba(255, 164, 201, .16);
+      border: 1px solid rgba(255, 224, 235, .72);
+      transition: clip-path 2.2s cubic-bezier(.16, .78, .24, 1), filter 2.2s ease;
+    }
+
+    .portrait-wrap.visible img {
+      clip-path: circle(74% at 50% 50%);
+      filter: blur(0) saturate(1.02) contrast(1.03);
+    }
+
+    .name-wrap {
+      position: fixed;
+      z-index: 5;
+      left: 68%;
+      top: calc(50% + min(25vw, 300px) * .58);
+      transform: translate(-50%, 18px);
+      opacity: 0;
+      pointer-events: none;
+      text-align: center;
+      transition: opacity 1.3s cubic-bezier(.16, .78, .24, 1), transform 1.3s cubic-bezier(.16, .78, .24, 1), filter 1.3s ease;
+    }
+
+    .name-wrap.visible {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+      filter: blur(0);
+    }
+
+    .name {
+      display: inline-block;
+      font-family: 'Great Vibes', 'Brush Script MT', 'Segoe Script', cursive;
+      font-size: clamp(48px, 7vw, 88px);
+      line-height: 1;
+      font-weight: 400;
+      letter-spacing: 0;
+      color: #fff8fb;
+      text-shadow: 0 0 12px rgba(255, 181, 210, .72), 0 0 32px rgba(255, 105, 170, .42);
+      transition: transform .18s ease-out, text-shadow .18s ease-out;
+      animation: nameBreathe 3.2s ease-in-out 7.4s infinite;
+    }
+
+    @keyframes portraitClear {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(.78) rotateY(-10deg); filter: blur(18px); }
+      28% { opacity: 1; filter: blur(4px); }
+      100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotateY(0); filter: blur(0); }
+    }
+
+    @keyframes photoIris {
+      0%, 18% { clip-path: circle(0 at 50% 50%); filter: blur(15px) saturate(.7) contrast(.86); }
+      62% { clip-path: circle(72% at 50% 50%); filter: blur(3px) saturate(.95) contrast(.96); }
+      100% { clip-path: circle(74% at 50% 50%); filter: blur(0) saturate(1.02) contrast(1.03); }
+    }
+
+    @keyframes frameIris {
+      0%, 18% { clip-path: inset(50% round 50%); opacity: 0; }
+      55% { clip-path: inset(8% round 8%); opacity: 1; }
+      100% { clip-path: inset(0 round 3px); opacity: 1; }
+    }
+
+    @keyframes apertureGlow {
+      0%, 12% { transform: translate(-50%, -50%) scale(.2); opacity: 1; }
+      38% { transform: translate(-50%, -50%) scale(3.2); opacity: .92; }
+      72% { transform: translate(-50%, -50%) scale(10); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(12); opacity: 0; }
+    }
+
+    @keyframes nameReveal {
+      0% { opacity: 0; transform: translate(-50%, 18px) scale(.82); filter: blur(8px); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); filter: blur(0); }
+    }
+
+    @keyframes nameBreathe {
+      0%, 100% { transform: scale(1); text-shadow: 0 0 12px rgba(255, 181, 210, .72), 0 0 32px rgba(255, 105, 170, .42); }
+      50% { transform: scale(1.035); text-shadow: 0 0 18px rgba(255, 210, 228, .92), 0 0 42px rgba(255, 105, 170, .62); }
+    }
+
+  </style>
+</head>
+<body>
+  <canvas id="canvas" aria-label="Animated Stargazer lilies and portrait reveal"></canvas>
+  <div class="portrait-wrap" id="portraitWrap">
+    <img id="portraitImage" src="a411c114-097b-4cd5-af7d-7363b4991b5d.jpg" alt="Ammuuhh">
+  </div>
+  <div class="name-wrap" id="nameWrap">
+    <span class="name" id="nameText">Ammuuhh</span>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    let width, height;
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Seeded pseudo-random helper
+    let seed = 42;
+    function rnd(min = 0, max = 1) {
+      seed = (seed * 16807) % 2147483647;
+      return min + ((seed - 1) / 2147483646) * (max - min);
+    }
+
+    // Scene data arrays
+    const points = [];       // [x, y, z, r, g, b, size, alpha, phase]
+    const surfSamples = [];  // [x, y, z, r, g, b] for horizontal web connections
+    const hairs = [];        // [x1, y1, z1, x2, y2, z2, alpha, phase]
+    const CONN = [];         // [x1, y1, z1, x2, y2, z2, r, g, b]
+
+    // 3D Vector Math Helpers
+    const vec = {
+      add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+      sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+      mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+      len: (a) => Math.hypot(a[0], a[1], a[2]),
+      norm: (a) => {
+        const l = Math.hypot(a[0], a[1], a[2]) || 1;
+        return [a[0] / l, a[1] / l, a[2] / l];
+      },
+      cross: (a, b) => [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0]
+      ]
+    };
+
+    // Cubic Bezier evaluator
+    function bezier(p0, p1, p2, p3, t) {
+      const u = 1 - t;
+      const tt = t * t, uu = u * u;
+      const uuu = uu * u, ttt = tt * t;
+      return [
+        uuu * p0[0] + 3 * uu * t * p1[0] + 3 * u * tt * p2[0] + ttt * p3[0],
+        uuu * p0[1] + 3 * uu * t * p1[1] + 3 * u * tt * p2[1] + ttt * p3[1],
+        uuu * p0[2] + 3 * uu * t * p1[2] + 3 * u * tt * p2[2] + ttt * p3[2]
+      ];
+    }
+
+    // Build curved plant stem
+    function addStem(p0, p1, p2, p3, radius = 0.032, count = 2200) {
+      for (let i = 0; i < count; i++) {
+        const t = rnd(0, 1);
+        const center = bezier(p0, p1, p2, p3, t);
+        const angle = rnd(0, Math.PI * 2);
+        const r = radius * Math.sqrt(rnd(0.2, 1));
+        const x = center[0] + Math.cos(angle) * r;
+        const y = center[1];
+        const z = center[2] + Math.sin(angle) * r;
+
+        const shade = rnd(0.65, 1.15);
+        points.push([
+          x, y, z,
+          Math.min(255, 28 * shade),
+          Math.min(255, 115 * shade),
+          Math.min(255, 38 * shade),
+          rnd(1.1, 2.0),
+          0.85,
+          y * 1.5
+        ]);
+      }
+    }
+
+    // Build curved lanceolate leaf
+    function addLeaf(base, dir, length = 1.1, widthMax = 0.24, bend = 0.35, count = 2600) {
+      const forward = vec.norm(dir);
+      let up = [0, 1, 0];
+      if (Math.abs(forward[1]) > 0.9) up = [1, 0, 0];
+      const right = vec.norm(vec.cross(forward, up));
+      const normal = vec.norm(vec.cross(right, forward));
+
+      for (let i = 0; i < count; i++) {
+        const u = Math.pow(rnd(0, 1), 0.85);
+        const v = rnd(-1, 1);
+        const profile = Math.sin(u * Math.PI) * (1 - 0.25 * u);
+        const w = v * widthMax * profile;
+        const drop = -bend * u * u;
+        const cup = 0.04 * (1 - v * v) * Math.sin(u * Math.PI);
+
+        let pos = vec.add(base, vec.mul(forward, u * length));
+        pos = vec.add(pos, vec.mul(right, w));
+        pos = vec.add(pos, vec.mul(normal, drop + cup));
+
+        // Central vein highlight
+        const isVein = Math.abs(v) < 0.08;
+        const isEdge = Math.abs(v) > 0.88;
+        const shade = rnd(0.75, 1.2);
+        const r = isVein ? 110 : 35 * shade;
+        const g = isVein ? 165 : 135 * shade;
+        const b = isVein ? 55 : 42 * shade;
+
+        points.push([pos[0], pos[1], pos[2], r, g, b, rnd(1.0, 1.9), 0.85, pos[1] * 1.5]);
+
+        if (isEdge && rnd() < 0.22) {
+          const outDir = vec.norm(vec.add(vec.mul(right, Math.sign(v)), vec.mul(normal, 0.3)));
+          const tip = vec.add(pos, vec.mul(outDir, rnd(0.03, 0.08)));
+          hairs.push([pos[0], pos[1], pos[2], tip[0], tip[1], tip[2], rnd(0.25, 0.55), pos[1] * 1.5]);
+        }
+      }
+    }
+
+    // Build closed green lily bud
+    function addBud(base, dir, length = 0.72, radius = 0.14, count = 3200) {
+      const forward = vec.norm(dir);
+      let up = [0, 1, 0];
+      if (Math.abs(forward[1]) > 0.9) up = [1, 0, 0];
+      const right = vec.norm(vec.cross(forward, up));
+      const normal = vec.norm(vec.cross(right, forward));
+
+      for (let i = 0; i < count; i++) {
+        const u = rnd(0, 1);
+        const theta = rnd(0, Math.PI * 2);
+        const ridge = 1 + 0.12 * Math.cos(theta * 3);
+        const r = radius * Math.pow(Math.sin(u * Math.PI), 0.75) * ridge;
+
+        let pos = vec.add(base, vec.mul(forward, u * length));
+        pos = vec.add(pos, vec.mul(right, Math.cos(theta) * r));
+        pos = vec.add(pos, vec.mul(normal, Math.sin(theta) * r));
+
+        const shade = rnd(0.75, 1.25);
+        const redTint = u > 0.72 ? (u - 0.72) * 180 : 0;
+        points.push([
+          pos[0], pos[1], pos[2],
+          Math.min(255, 75 * shade + redTint),
+          Math.min(255, 155 * shade),
+          Math.min(255, 50 * shade),
+          rnd(1.1, 1.9),
+          0.9,
+          pos[1] * 1.5
+        ]);
+
+        if (rnd() < 0.08) {
+          const radial = vec.norm(vec.add(vec.mul(right, Math.cos(theta)), vec.mul(normal, Math.sin(theta))));
+          const tip = vec.add(pos, vec.mul(radial, rnd(0.03, 0.08)));
+          hairs.push([pos[0], pos[1], pos[2], tip[0], tip[1], tip[2], rnd(0.2, 0.45), pos[1] * 1.5]);
+        }
+      }
+    }
+
+    // Build full 6-petal Stargazer Lily
+    function addLily(center, facingDir, upHint, opts = {}) {
+      const scale = opts.scale || 1.0;
+      const openAngle = opts.open || 1.05;
+      const numSamples = opts.n || 16000;
+      const droop = opts.droop || 0;
+
+      const forward = vec.norm(facingDir);
+      const right = vec.norm(vec.cross(forward, upHint));
+      const up = vec.norm(vec.cross(right, forward));
+
+      // Generate dark crimson spots on petals
+      const spots = [];
+      for (let p = 0; p < 6; p++) {
+        const pSpots = [];
+        for (let s = 0; s < 26; s++) {
+          pSpots.push({
+            u: rnd(0.14, 0.68),
+            v: rnd(-0.62, 0.62),
+            rad: rnd(0.022, 0.048)
+          });
+        }
+        spots.push(pSpots);
+      }
+
+      const samplesPerPetal = Math.floor(numSamples / 6);
+
+      for (let p = 0; p < 6; p++) {
+        const isInner = p % 2 === 1;
+        const baseAngle = (p * Math.PI) / 3 + (isInner ? 0.04 : 0);
+        const radialDir = vec.add(vec.mul(right, Math.cos(baseAngle)), vec.mul(up, Math.sin(baseAngle)));
+        const sideDir = vec.add(vec.mul(right, -Math.sin(baseAngle)), vec.mul(up, Math.cos(baseAngle)));
+
+        const petalLen = (isInner ? 1.18 : 1.24) * scale;
+        const petalWid = (isInner ? 0.34 : 0.30) * scale;
+
+        for (let i = 0; i < samplesPerPetal; i++) {
+          const u = Math.pow(rnd(0, 1), 0.78);
+          // Bias slightly toward edges for crisp glowing borders
+          let v = rnd(-1, 1);
+          if (rnd() < 0.25) v = Math.sign(v) * rnd(0.82, 1.0);
+
+          const widthProfile = Math.sin(Math.pow(u, 0.75) * Math.PI) * (1 - 0.15 * u);
+          const ripple = Math.sin(u * 14) * 0.025 * Math.abs(v);
+          const w = v * (petalWid * widthProfile + ripple);
+
+          // Backward curl of lily petal
+          const curl = openAngle * u - 0.58 * Math.pow(u, 2.3);
+          const cup = 0.065 * (1 - v * v) * Math.sin(u * Math.PI);
+
+          let pos = [center[0], center[1], center[2]];
+          pos = vec.add(pos, vec.mul(forward, Math.cos(curl) * u * petalLen));
+          pos = vec.add(pos, vec.mul(radialDir, Math.sin(curl) * u * petalLen + cup));
+          pos = vec.add(pos, vec.mul(sideDir, w));
+          pos[1] -= droop * u * u;
+
+          // Color gradient: Lime-yellow throat -> White midrib -> Vibrant Stargazer Pink -> White rim
+          let r, g, b;
+          const distFromEdge = 1 - Math.abs(v);
+          const isRim = distFromEdge < 0.11 || u > 0.94;
+          const isMidrib = Math.abs(v) < 0.09 && u < 0.75;
+
+          if (u < 0.24) {
+            // Yellow-green center throat
+            const t = u / 0.24;
+            r = 165 + t * 65;
+            g = 215 - t * 65;
+            b = 45 + t * 50;
+          } else if (isRim) {
+            // Crisp white/soft-pink outer margin
+            r = rnd(235, 255);
+            g = rnd(215, 245);
+            b = rnd(225, 250);
+          } else if (isMidrib) {
+            // Pale greenish-white central stripe
+            r = rnd(215, 245);
+            g = rnd(225, 245);
+            b = rnd(185, 215);
+          } else {
+            // Rich magenta-pink petal body
+            const grad = Math.min(1, (u - 0.24) / 0.6);
+            r = 225 + grad * 25 + rnd(-12, 12);
+            g = 35 + (1 - grad) * 45 + rnd(-10, 10);
+            b = 105 + grad * 25 + rnd(-12, 12);
+          }
+
+          // Check dark crimson spots
+          if (u > 0.12 && u < 0.72 && !isRim) {
+            for (let s = 0; s < spots[p].length; s++) {
+              const sp = spots[p][s];
+              const du = (u - sp.u) * 1.4;
+              const dv = (v - sp.v) * 0.65;
+              if (du * du + dv * dv < sp.rad * sp.rad) {
+                r = 65;
+                g = 8;
+                b = 25;
+                break;
+              }
+            }
+          }
+
+          points.push([pos[0], pos[1], pos[2], r, g, b, rnd(1.0, 2.1), 0.9, pos[1] * 1.5]);
+
+          // Store surface samples for the horizontal connecting lines
+          if (rnd() < 0.18) {
+            surfSamples.push([pos[0], pos[1], pos[2], r, g, b]);
+          }
+
+          // Fuzzy glowing white edge hairs
+          if ((distFromEdge < 0.08 || u > 0.93) && rnd() < 0.34) {
+            const outVec = vec.norm(
+              vec.add(
+                vec.mul(sideDir, Math.sign(v) * 0.85),
+                vec.add(vec.mul(radialDir, 0.35), vec.mul(forward, rnd(-0.3, 0.3)))
+              )
+            );
+            const hairLen = rnd(0.05, 0.16) * scale;
+            const tip = vec.add(pos, vec.mul(outVec, hairLen));
+            hairs.push([pos[0], pos[1], pos[2], tip[0], tip[1], tip[2], rnd(0.3, 0.72), pos[1] * 1.5]);
+          }
+        }
+      }
+
+      // Build 6 Stamens (Filaments + Orange/Gold Anthers) + 1 Central Pistil
+      for (let s = 0; s < 7; s++) {
+        const isPistil = s === 6;
+        const ang = isPistil ? 0.3 : (s * Math.PI) / 3 + 0.25;
+        const spread = isPistil ? 0.12 : 0.36;
+        const sLen = (isPistil ? 0.92 : 0.85) * scale;
+
+        const rad = vec.add(vec.mul(right, Math.cos(ang)), vec.mul(up, Math.sin(ang)));
+        const tipBase = vec.add(
+          center,
+          vec.add(vec.mul(forward, sLen), vec.mul(rad, spread * scale))
+        );
+        tipBase[1] -= (0.12 + droop * 0.4) * scale;
+
+        // Filament particles
+        const fCount = 180;
+        for (let i = 0; i < fCount; i++) {
+          const t = i / fCount;
+          const curveY = -Math.sin(t * Math.PI) * 0.08 * scale;
+          const pos = [
+            center[0] + (tipBase[0] - center[0]) * t,
+            center[1] + (tipBase[1] - center[1]) * t + curveY,
+            center[2] + (tipBase[2] - center[2]) * t
+          ];
+          const r = isPistil ? 165 : 195;
+          const g = isPistil ? 215 : 210;
+          const b = isPistil ? 75 : 95;
+          points.push([pos[0], pos[1], pos[2], r, g, b, 1.5, 0.95, pos[1] * 1.5]);
+        }
+
+        // Pollen Anther pod at tip
+        const antherCount = isPistil ? 140 : 220;
+        const antherDir = vec.norm(vec.add(rad, [0, -0.4, 0.2]));
+        for (let i = 0; i < antherCount; i++) {
+          const u = rnd(-1, 1);
+          const th = rnd(0, Math.PI * 2);
+          const radPod = (isPistil ? 0.032 : 0.038) * Math.sqrt(Math.max(0, 1 - u * u)) * scale;
+          const lenPod = (isPistil ? 0.05 : 0.11) * scale;
+
+          let perp = vec.norm(vec.cross(antherDir, forward));
+          let perp2 = vec.norm(vec.cross(antherDir, perp));
+
+          let pos = vec.add(tipBase, vec.mul(antherDir, u * lenPod));
+          pos = vec.add(pos, vec.mul(perp, Math.cos(th) * radPod));
+          pos = vec.add(pos, vec.mul(perp2, Math.sin(th) * radPod));
+
+          const r = isPistil ? 150 : rnd(215, 250);
+          const g = isPistil ? 210 : rnd(120, 165);
+          const b = isPistil ? 65 : rnd(15, 35);
+          points.push([pos[0], pos[1], pos[2], r, g, b, rnd(1.3, 2.2), 0.95, pos[1] * 1.5]);
+        }
+      }
+    }
+
+    // Assemble the full bouquet matching the video composition
+    function buildScene() {
+      // Main Stems
+      const stems = [
+        [[-0.08, -2.3, 0.0], [-0.15, -1.0, 0.05], [-0.35, 0.2, 0.1], [-0.52, 0.88, 0.08]],
+        [[0.02, -2.3, -0.05], [0.15, -0.9, 0.0], [0.35, 0.1, 0.05], [0.52, 0.18, 0.28]],
+        [[-0.02, -2.3, 0.05], [-0.12, -1.1, 0.15], [-0.32, -0.65, 0.25], [-0.48, -0.85, 0.12]],
+        [[0.06, -2.3, -0.08], [0.14, -0.5, -0.15], [0.22, 0.7, -0.12], [0.28, 1.45, -0.1]],
+        [[0.08, -2.3, 0.02], [0.32, -1.2, 0.05], [0.58, -0.65, 0.12], [0.78, -0.55, 0.15]]
+      ];
+      for (const s of stems) {
+        addStem(s[0], s[1], s[2], s[3], 0.032, 1500);
+      }
+
+      // Foliage Leaves
+      addLeaf([-0.15, -1.2, 0.05], [-0.75, 0.35, 0.2], 1.15, 0.22, 0.35, 2000);
+      addLeaf([0.12, -1.35, 0.05], [0.78, 0.25, 0.25], 1.2, 0.24, 0.38, 2000);
+      addLeaf([-0.05, -1.65, 0.1], [-0.55, 0.15, 0.55], 1.05, 0.20, 0.32, 1800);
+      addLeaf([0.08, -0.85, -0.05], [0.65, 0.45, -0.2], 1.0, 0.19, 0.30, 1400);
+      addLeaf([-0.22, -0.35, 0.08], [-0.82, 0.28, 0.15], 0.95, 0.18, 0.28, 1400);
+      addLeaf([0.18, -0.15, -0.08], [0.72, 0.52, -0.1], 0.95, 0.18, 0.25, 1400);
+      addLeaf([0.0, -1.85, -0.05], [0.35, 0.1, -0.65], 1.1, 0.21, 0.35, 1500);
+
+      // Top Green Bud
+      addBud([0.28, 1.38, -0.1], [0.06, 0.98, 0.12], 0.78, 0.145, 2200);
+
+      // Three Full Blooming Stargazer Lilies
+      // 1. Top-Left Lily
+      addLily([-0.55, 0.92, 0.12], [-0.18, 0.15, 0.97], [0.1, 0.98, -0.15], {
+        scale: 1.02,
+        open: 1.08,
+        n: 10500,
+        droop: 0.05
+      });
+
+      // 2. Middle-Right Lily
+      addLily([0.56, 0.18, 0.28], [0.25, -0.05, 0.96], [-0.08, 0.99, 0.05], {
+        scale: 1.04,
+        open: 1.12,
+        n: 10500,
+        droop: 0.08
+      });
+
+      // 3. Bottom-Left Lily
+      addLily([-0.46, -0.85, 0.16], [-0.12, -0.18, 0.97], [0.05, 0.98, 0.18], {
+        scale: 0.98,
+        open: 1.15,
+        n: 10000,
+        droop: 0.12
+      });
+
+      // 4. Bottom-Right Wilting/Drooping Lily
+      addLily([0.82, -0.62, 0.18], [0.22, -0.82, 0.52], [-0.2, 0.5, 0.84], {
+        scale: 0.72,
+        open: 0.52,
+        n: 6500,
+        droop: 0.22
+      });
+
+      // Horizontal Spatial-Binned Connecting Lines (as seen in the video's code)
+      const bins = new Map();
+      const bh = 0.022;
+      for (let i = 0; i < surfSamples.length; i++) {
+        const k = Math.floor(surfSamples[i][1] / bh);
+        if (!bins.has(k)) bins.set(k, []);
+        bins.get(k).push(i);
+      }
+
+      let made = 0;
+      let guard = 0;
+      while (made < 1800 && guard < 120000) {
+        guard++;
+        const a = surfSamples[Math.floor(rnd(0, surfSamples.length))];
+        const row = bins.get(Math.floor(a[1] / bh));
+        if (!row || row.length < 2) continue;
+        const b = surfSamples[row[Math.floor(rnd(0, row.length))]];
+
+        const dx = Math.abs(a[0] - b[0]);
+        const dz = Math.abs(a[2] - b[2]);
+        if (dx < 0.06 || dx > 0.65 || dz > 0.45) continue;
+
+        const m = Math.min(a[3], b[3]) * rnd(0.25, 0.55);
+        const g = rnd(0.35, 0.7);
+        const col = [m * 0.95, g * 0.95, g * 0.98];
+        CONN.push([a[0], a[1], a[2], b[0], b[1], b[2], col[0], col[1], col[2]]);
+        made++;
+      }
+    }
+
+    buildScene();
+
+    // Interactive Camera Orbit Controls
+    let rotY = 0;
+    let rotX = 0;
+    let targetRotY = 0;
+    let targetRotX = 0;
+    let zoom = 1.0;
+    let isDragging = false;
+    let prevX = 0, prevY = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      prevX = e.clientX;
+      prevY = e.clientY;
+    });
+    window.addEventListener('pointerup', () => (isDragging = false));
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      targetRotY += (e.clientX - prevX) * 0.006;
+      targetRotX += (e.clientY - prevY) * 0.006;
+      targetRotX = Math.max(-0.8, Math.min(0.8, targetRotX));
+      prevX = e.clientX;
+      prevY = e.clientY;
+    });
+    canvas.addEventListener('wheel', (e) => {
+      zoom *= e.deltaY > 0 ? 0.94 : 1.06;
+      zoom = Math.max(0.5, Math.min(2.2, zoom));
+    });
+
+    // 3D to 2D Perspective Projection
+    let cameraSinY = 0, cameraCosY = 1;
+    let cameraSinX = 0, cameraCosX = 1;
+    let swayCacheX = new Map();
+    let swayCacheZ = new Map();
+
+    function project(x, y, z, time) {
+      // Gentle organic wind sway, reused across nearby coordinates
+      const yKey = Math.round(y * 10);
+      const xKey = Math.round(x * 10);
+      let swayX = swayCacheX.get(yKey);
+      if (swayX === undefined) {
+        swayX = Math.sin(time * 1.1 + y * 1.2) * 0.025 * (y + 2.2) * 0.35;
+        swayCacheX.set(yKey, swayX);
+      }
+      const zKey = `${xKey},${yKey}`;
+      let swayZ = swayCacheZ.get(zKey);
+      if (swayZ === undefined) {
+        swayZ = Math.cos(time * 0.9 + x * 1.4) * 0.02 * (y + 2.2) * 0.35;
+        swayCacheZ.set(zKey, swayZ);
+      }
+      x += swayX;
+      z += swayZ;
+
+      // Auto gentle breathing rotation + user drag rotation
+      const cosY = cameraCosY;
+      const sinY = cameraSinY;
+      let x1 = x * cosY - z * sinY;
+      let z1 = z * cosY + x * sinY;
+
+      const cosX = cameraCosX;
+      const sinX = cameraSinX;
+      let y2 = y * cosX - z1 * sinX;
+      let z2 = z1 * cosX + y * sinX;
+
+      const camDist = 4.6;
+      const fov = Math.min(width, height) * 0.82 * zoom;
+      const scale = fov / (camDist - z2);
+
+      const introProgress = Math.max(0, Math.min(1, (time - 0.35) / 3.15));
+      const introEase = introProgress * introProgress * (3 - 2 * introProgress);
+      const revealProgress = Math.max(0, Math.min(1, (time - 4.45) / 1.65));
+      const revealEase = revealProgress * revealProgress * (3 - 2 * revealProgress);
+      const sideShift = revealEase * width * 0.285;
+      const introRise = (1 - introEase) * height * 0.42;
+
+      return {
+        sx: width * 0.5 - sideShift + x1 * scale,
+        sy: height * 0.52 - y2 * scale + introRise,
+        scale: scale,
+        z: z2
+      };
+    }
+
+    // Main Render Loop
+    let lastRenderTime = 0;
+    function render(ms) {
+      const time = ms * 0.001;
+      swayCacheX.clear();
+      swayCacheZ.clear();
+      const dt = lastRenderTime ? Math.min((ms - lastRenderTime) / 1000, 0.05) : 1 / 60;
+      lastRenderTime = ms;
+
+      const smoothing = 1 - Math.pow(0.001, dt);
+      rotY += (targetRotY - rotY) * smoothing;
+      rotX += (targetRotX - rotX) * smoothing;
+      cameraSinY = Math.sin(rotY + Math.sin(time * 0.45) * 0.14);
+      cameraCosY = Math.cos(rotY + Math.sin(time * 0.45) * 0.14);
+      cameraSinX = Math.sin(rotX + Math.cos(time * 0.35) * 0.04);
+      cameraCosX = Math.cos(rotX + Math.cos(time * 0.35) * 0.04);
+
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, width, height);
+
+      // Additive blending creates the bioluminescent glow
+      ctx.globalCompositeOperation = 'lighter';
+
+      // 1. Draw Horizontal Wireframe Connecting Lines
+      ctx.lineWidth = 0.65;
+      ctx.strokeStyle = 'rgba(180, 75, 135, 0.16)';
+      ctx.beginPath();
+      for (let i = 0; i < CONN.length; i++) {
+        const c = CONN[i];
+        const p1 = project(c[0], c[1], c[2], time);
+        const p2 = project(c[3], c[4], c[5], time);
+        if (p1.scale <= 0 || p2.scale <= 0) continue;
+
+        ctx.moveTo(p1.sx, p1.sy);
+        ctx.lineTo(p2.sx, p2.sy);
+      }
+      ctx.stroke();
+
+      // 2. Draw Glowing Fuzzy Edge Strands (Hairs)
+      ctx.lineWidth = 0.58;
+      ctx.strokeStyle = 'rgba(255, 240, 248, 0.28)';
+      ctx.beginPath();
+      for (let i = 0; i < hairs.length; i++) {
+        const h = hairs[i];
+        const flutter = Math.sin(time * 2.4 + h[7]) * 0.012;
+        const p1 = project(h[0], h[1], h[2], time);
+        const p2 = project(h[3] + flutter, h[4] + flutter, h[5], time);
+        if (p1.scale <= 0 || p2.scale <= 0) continue;
+
+        ctx.moveTo(p1.sx, p1.sy);
+        ctx.lineTo(p2.sx, p2.sy);
+      }
+      ctx.stroke();
+
+      // 3. Draw 3D Point-Cloud Particles in color batches
+      const particleBuckets = new Map();
+      for (let i = 0; i < points.length; i++) {
+        const pt = points[i];
+        const p = project(pt[0], pt[1], pt[2], time);
+        if (p.scale <= 0) continue;
+
+        const sz = Math.max(0.85, pt[6] * (p.scale / 205));
+        const r = (pt[3] | 0) >> 4;
+        const g = (pt[4] | 0) >> 4;
+        const b = (pt[5] | 0) >> 4;
+        const alpha = Math.round(pt[7] * 10) / 10;
+        const key = `${r},${g},${b},${alpha}`;
+        let bucket = particleBuckets.get(key);
+        if (!bucket) {
+          bucket = [];
+          particleBuckets.set(key, bucket);
+        }
+        bucket.push(p.sx - sz * 0.5, p.sy - sz * 0.5, sz);
+      }
+
+      for (const [key, rects] of particleBuckets) {
+        const [r, g, b, alpha] = key.split(',').map(Number);
+        ctx.fillStyle = `rgba(${Math.min(255, r * 16 + 8)}, ${Math.min(255, g * 16 + 8)}, ${Math.min(255, b * 16 + 8)}, ${alpha * 0.72})`;
+        ctx.beginPath();
+        for (let i = 0; i < rects.length; i += 3) {
+          ctx.rect(rects[i], rects[i + 1], rects[i + 2], rects[i + 2]);
+        }
+        ctx.fill();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    const nameText = document.getElementById('nameText');
+    window.addEventListener('pointermove', (event) => {
+      const x = (event.clientX / window.innerWidth - 0.5) * 10;
+      const y = (event.clientY / window.innerHeight - 0.5) * 7;
+      nameText.style.transform = `translate(${x}px, ${y}px)`;
+    });
+
+    window.addEventListener('pointerleave', () => {
+      nameText.style.transform = 'translate(0, 0)';
+    });
+
+    window.setTimeout(() => {
+      const portraitWrap = document.getElementById('portraitWrap');
+      const portraitImage = document.getElementById('portraitImage');
+      portraitWrap.classList.add('visible');
+      portraitWrap.style.opacity = '1';
+      portraitWrap.style.transform = 'translate(-50%, -50%) scale(1) rotateY(0)';
+      portraitWrap.style.filter = 'blur(0)';
+      portraitImage.style.clipPath = 'circle(74% at 50% 50%)';
+      portraitImage.style.filter = 'blur(0) saturate(1.02) contrast(1.03)';
+    }, 4450);
+
+    window.setTimeout(() => {
+      const nameWrap = document.getElementById('nameWrap');
+      nameWrap.classList.add('visible');
+      nameWrap.style.opacity = '1';
+      nameWrap.style.transform = 'translate(-50%, 0) scale(1)';
+      nameWrap.style.filter = 'blur(0)';
+    }, 6150);
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
